@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PromptHub · 提示词库</title>
+<meta name="description" content="一个可以按关键词搜索的 AI 提示词库，覆盖写作、编程、学习、办公、分析、图像、翻译与生活场景。" />
+<style>
+  :root{
+    --bg:#f4f5f8;
+    --card:#ffffff;
+    --text:#14161a;
+    --muted:#6b7280;
+    --line:#e6e8ec;
+    --brand:#5b5bd6;
+    --brand-2:#8b5cf6;
+    --mark:#fff1a8;
+    --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
+    --radius:16px;
+  }
+  html[data-theme="dark"]{
+    --bg:#0e1014;
+    --card:#171a21;
+    --text:#e9ecf1;
+    --muted:#98a1ae;
+    --line:#252a33;
+    --mark:#4a3d0a;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.6;
+  }
+  a{color:inherit}
+
+  /* ===== 顶部导航 ===== */
+  .topbar{
+    position:sticky;top:0;z-index:50;
+    backdrop-filter:blur(12px);
+    background:color-mix(in srgb,var(--bg) 82%,transparent);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{
+    max-width:1120px;margin:0 auto;padding:14px 24px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.2px}
+  .logo{
+    width:28px;height:28px;border-radius:9px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--brand),var(--brand-2));
+    color:#fff;font-size:14px;font-weight:800;
+  }
+  .top-actions{display:flex;align-items:center;gap:10px}
+  .icon-btn{
+    width:36px;height:36px;border-radius:10px;border:1px solid var(--line);
+    background:var(--card);color:var(--text);cursor:pointer;font-size:15px;
+    display:grid;place-items:center;transition:.18s;
+  }
+  .icon-btn:hover{border-color:var(--brand);color:var(--brand)}
+
+  /* ===== 头部区 ===== */
+  .hero{max-width:1120px;margin:0 auto;padding:56px 24px 28px;text-align:center}
+  .hero h1{
+    font-size:clamp(28px,4.4vw,46px);line-height:1.25;letter-spacing:-.5px;font-weight:800;
+  }
+  .hero h1 em{
+    font-style:normal;
+    background:linear-gradient(120deg,var(--brand),var(--brand-2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero p{margin-top:14px;color:var(--muted);font-size:15px}
+
+  .search-wrap{position:relative;max-width:620px;margin:30px auto 0}
+  .search-wrap svg{
+    position:absolute;left:20px;top:50%;transform:translateY(-50%);
+    width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:2;
+  }
+  #search{
+    width:100%;padding:17px 96px 17px 50px;border-radius:14px;
+    border:1px solid var(--line);background:var(--card);color:var(--text);
+    font-size:15px;outline:none;box-shadow:var(--shadow);transition:.2s;
+    font-family:inherit;
+  }
+  #search::placeholder{color:var(--muted)}
+  #search:focus{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 14%,transparent)}
+  .search-hint{
+    position:absolute;right:14px;top:50%;transform:translateY(-50%);
+    font-size:12px;color:var(--muted);border:1px solid var(--line);
+    border-radius:6px;padding:2px 7px;background:var(--bg);
+  }
+
+  /* ===== 分类 ===== */
+  .chips{
+    max-width:1120px;margin:26px auto 0;padding:0 24px;
+    display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
+  }
+  .chip{
+    border:1px solid var(--line);background:var(--card);color:var(--muted);
+    padding:7px 15px;border-radius:999px;font-size:13.5px;cursor:pointer;
+    transition:.16s;font-family:inherit;
+  }
+  .chip:hover{color:var(--text);border-color:var(--muted)}
+  .chip.active{
+    background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600;
+  }
+  .chip span{opacity:.55;margin-left:5px;font-size:12px}
+
+  /* ===== 列表 ===== */
+  .main{max-width:1120px;margin:0 auto;padding:26px 24px 70px}
+  .meta{
+    display:flex;justify-content:space-between;align-items:center;
+    color:var(--muted);font-size:13px;margin-bottom:16px;padding:0 2px;
+  }
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(316px,1fr));gap:16px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 18px 14px;display:flex;flex-direction:column;
+    transition:.2s;position:relative;
+  }
+  .card:hover{box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--brand) 40%,var(--line));transform:translateY(-2px)}
+  .card-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+  .tag{
+    font-size:11.5px;font-weight:600;letter-spacing:.3px;padding:3px 9px;
+    border-radius:6px;color:var(--brand);
+    background:color-mix(in srgb,var(--brand) 11%,transparent);
+  }
+  .copy{
+    border:1px solid var(--line);background:transparent;color:var(--muted);
+    font-size:12px;padding:4px 10px;border-radius:7px;cursor:pointer;
+    font-family:inherit;transition:.16s;white-space:nowrap;
+  }
+  .copy:hover{color:var(--brand);border-color:var(--brand)}
+  .copy.done{color:#16a34a;border-color:#16a34a}
+  .card h3{font-size:15.5px;font-weight:650;line-height:1.45;margin-bottom:6px}
+  .card .desc{font-size:12.5px;color:var(--muted);margin-bottom:12px}
+  .prompt{
+    font-size:13px;line-height:1.75;color:color-mix(in srgb,var(--text) 82%,transparent);
+    background:color-mix(in srgb,var(--bg) 70%,transparent);
+    border:1px solid var(--line);border-radius:10px;padding:12px 13px;
+    white-space:pre-wrap;word-break:break-word;
+    max-height:132px;overflow:hidden;position:relative;
+    transition:max-height .25s ease;
+  }
+  .prompt::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:42px;
+    background:linear-gradient(transparent,var(--card));pointer-events:none;
+  }
+  .card.open .prompt{max-height:1200px}
+  .card.open .prompt::after{display:none}
+  .more{
+    align-self:flex-start;margin-top:10px;background:none;border:none;
+    color:var(--brand);font-size:12.5px;cursor:pointer;padding:0;font-family:inherit;
+  }
+  .more:hover{text-decoration:underline}
+  mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
+
+  .empty{
+    text-align:center;padding:80px 20px;color:var(--muted);
+  }
+  .empty .big{font-size:34px;margin-bottom:12px;opacity:.5}
+  .empty h3{color:var(--text);font-size:16px;margin-bottom:6px}
+  .empty p{font-size:13.5px}
+  .hidden{display:none !important}
+
+  /* ===== toast ===== */
+  #toast{
+    position:fixed;left:50%;bottom:38px;transform:translate(-50%,20px);
+    background:var(--text);color:var(--bg);padding:10px 20px;border-radius:999px;
+    font-size:13.5px;opacity:0;pointer-events:none;transition:.25s;z-index:99;
+    font-weight:500;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  footer{
+    border-top:1px solid var(--line);padding:26px 24px 40px;
+    text-align:center;color:var(--muted);font-size:12.5px;
+  }
+
+  @media (max-width:640px){
+    .hero{padding:36px 18px 20px}
+    .chips{padding:0 18px;justify-content:flex-start}
+    .main{padding:20px 18px 60px}
+    .grid{grid-template-columns:1fr}
+    .search-hint{display:none}
+    #search{padding:15px 18px 15px 46px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 顶部导航 ===== -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="logo">P</span><span>PromptHub</span></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="themeBtn" title="切换深浅色" aria-label="切换深浅色">◐</button>
+      <a class="icon-btn" href="https://github.com/kuangmg-del" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub">⌥</a>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 头部 ===== -->
+<header class="hero">
+  <h1>输入关键词，找到<em>你要的那条提示词</em></h1>
+  <p>覆盖写作、编程、学习、办公、分析、图像、翻译、生活 — 复制即用</p>
+
+  <div class="search-wrap">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="search" type="search" placeholder="试试搜：小红书、debug、周报、海报…" autocomplete="off" />
+    <span class="search-hint">按 / 搜索</span>
+  </div>
+</header>
+
+<nav class="chips" id="chips"></nav>
+
+<!-- ===== 内容 ===== -->
+<main class="main">
+  <div class="meta">
+    <span id="count">共 0 条</span>
+    <span id="tip">点击卡片右下角「复制」直接使用</span>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <div class="empty hidden" id="empty">
+    <div class="big">◌</div>
+    <h3>没有找到匹配的提示词</h3>
+    <p>换个关键词试试，比如「写作」「代码」「翻译」「旅行」</p>
+  </div>
+</main>
+
+<footer>
+  PromptHub · 提示词库 · 本地静态页面，数据全部内置，无需联网即可使用
+</footer>
+
+<div id="toast">已复制到剪贴板</div>
+
+<script>
+/* =========================================================
+   提示词数据（新增条目：往 PROMPTS 数组里加一条即可）
+   字段：t 标题 / c 分类 / d 用途说明 / p 提示词正文 / k 关键词
+   ========================================================= */
+const CATEGORIES = ["全部","写作","编程","学习","办公","分析","图像","翻译","生活"];
+
+const PROMPTS = [
+  /* ---------- 写作 ---------- */
+  {t:"通用长文写作",c:"写作",d:"写文章、推文、随笔的骨架式指令，避免空话。",k:"写作 文章 长文 编辑 结构",p:"你是一位经验丰富的中文编辑。请围绕【主题】写一篇【800】字左右的文章，读者是【目标读者】。\n要求：\n1. 开头用一个具体场景切入，不要用「随着…的发展」这类套话；\n2. 中间分【3】个层次展开，每层给出一个具体例子；\n3. 结尾给出可执行的建议，不要空喊口号。\n语言自然，避免形容词堆砌。"},
+  {t:"小红书种草笔记",c:"写作",d:"按平台调性写笔记，口语化、有细节、不烂梗。",k:"小红书 种草 笔记 文案 社媒",p:"请以小红书博主的口吻，为【产品/主题】写一篇种草笔记。\n结构：一句扎心开头 → 我的真实使用场景 → 3 个具体好处（每个带细节）→ 一个无伤大雅的小缺点 → 结尾引导评论。\n要求口语化，多用短句，emoji 不超过 5 个，不要写「姐妹们冲」这类烂梗。"},
+  {t:"标题生成器",c:"写作",d:"一次给 10 个不同风格的标题，并解释点击逻辑。",k:"标题 起标题 10个 悬念 数字",p:"为下面这篇文章生成 10 个标题，覆盖四种风格：悬念型、数字型、反常识型、痛点型。每个标题不超过 20 字。再用一句话说明每条标题的点击逻辑。\n文章内容：【粘贴】"},
+  {t:"文章润色",c:"写作",d:"去掉废话和冗余动词，句子长短交替有节奏。",k:"润色 修改 精简 病句 改稿",p:"请润色下面这段文字，保留原意和信息量，不改动事实。\n去掉：重复表达、「非常」「十分」这类无用副词、被动句、「进行」「加以」这类冗余动词。句子长短交错，读起来有节奏。\n输出润色后的版本，并用表格列出你改动最大的 5 处及原因。\n原文：【粘贴】"},
+  {t:"三层摘要",c:"写作",d:"把长文压成结论+要点+一句话记忆点。",k:"摘要 总结 提炼 概要 压缩",p:"把下面的内容压缩成三层结构：\n1) 一句话结论；\n2) 三条要点，每条不超过 25 字；\n3) 如果读者只能记住一件事，应该是哪件。\n不要复述原文句式。\n原文：【粘贴】"},
+  {t:"演讲稿写作",c:"写作",d:"三分钟演讲，故事钩子开场，首尾闭环。",k:"演讲 发言 讲稿 口播 分享",p:"帮我写一篇【3】分钟的演讲稿，场合是【场景】，听众是【听众】，我要传达的核心观点是【观点】。\n要求：\n1. 开场 30 秒内抛出一个真实故事或数据钩子；\n2. 主体用「一个观点 + 一个例子」的方式推进；\n3. 结尾回到开场的钩子，形成闭环。\n口语化，句子短，标注在哪里停顿。"},
+
+  /* ---------- 编程 ---------- */
+  {t:"代码逐行解释",c:"编程",d:"看懂陌生代码，顺带指出 bug 和生产隐患。",k:"代码 解释 理解 阅读 分析",p:"逐行解释下面这段代码的作用，然后回答三个问题：\n1) 它解决了什么问题；\n2) 有哪些潜在 bug 或边界情况没处理；\n3) 如果要在生产环境用，最该补的是什么。\n代码：【粘贴】"},
+  {t:"Debug 排查",c:"编程",d:"先列可能原因再验证，不让 AI 乱改代码。",k:"debug 报错 排错 bug 异常 修复",p:"我遇到一个问题：【报错信息/异常现象】。运行环境是【语言/版本/系统】。\n相关代码：【粘贴】\n请先给出最可能的 3 个原因，按概率排序；再针对每个原因给出验证方法（如何快速确认是不是它）；最后给修复方案。不要直接大改代码。"},
+  {t:"代码重构",c:"编程",d:"保持行为一致的前提下拆分函数、消除重复。",k:"重构 优化 可读性 整洁 代码质量",p:"重构下面这段代码，目标是【可读性 / 性能 / 可测试性】。\n要求：\n1. 保持对外行为完全一致；\n2. 拆分过长的函数；\n3. 消除重复逻辑；\n4. 给出重构前 vs 重构后的对比，并说明每处改动解决什么问题。\n代码：【粘贴】"},
+  {t:"单元测试生成",c:"编程",d:"覆盖正常、边界、异常、空值四类场景。",k:"单元测试 测试用例 unittest pytest",p:"为下面的函数写单元测试，覆盖：正常路径、边界值、异常输入、并发或空值场景。使用【测试框架】。每个测试用例前用注释说明它验证什么。\n代码：【粘贴】"},
+  {t:"Code Review",c:"编程",d:"按严重程度分级给评审意见，带行号建议。",k:"review 代码评审 审查 规范 安全",p:"请以资深工程师的身份 review 下面这段代码。\n按严重程度分级输出：\n🔴 必须改（安全/正确性问题）\n🟡 建议改（可维护性）\n🟢 可选（风格）\n每条给出具体行号和修改建议。\n代码：【粘贴】"},
+
+  /* ---------- 学习 ---------- */
+  {t:"费曼学习法讲概念",c:"学习",d:"三遍讲清一个概念，第三遍给类比的边界。",k:"费曼 解释 概念 科普 讲清楚",p:"用费曼学习法给我讲清楚【概念】。\n第一遍：用 12 岁孩子能懂的话解释，不许用专业术语；\n第二遍：指出第一遍里为了简化而牺牲的准确性，补充回来；\n第三遍：给一个生活中的类比，说明这个类比的边界在哪里。"},
+  {t:"知识点拆解地图",c:"学习",d:"把一个章节拆成概念、易混点、自测清单。",k:"复习 知识 地图 章节 梳理 提纲",p:"把【学科/章节】拆成一张知识地图：\n1. 先给 3-5 个核心概念，说明它们之间的依赖关系；\n2. 标出考试/应用中最容易混淆的 3 组对比；\n3. 给出一个 30 分钟的自测清单。"},
+  {t:"分层出题",c:"学习",d:"从易到难出 10 题，先题后答案。",k:"出题 练习 刷题 测验 难度",p:"围绕【知识点】出 10 道题，难度从易到难：3 道概念辨析、4 道应用题、2 道易错陷阱题、1 道开放思考题。\n先只给题目，我答完后再给答案和解析。"},
+  {t:"记忆卡片生成",c:"学习",d:"把材料拆成原子化问答卡，适合 Anki。",k:"记忆卡 背诵 Anki 闪卡 卡片",p:"把下面这段材料做成 Anki 记忆卡片，每条正面只问一个问题，背面答案不超过 30 字。要拆成原子化的知识点，避免一张卡塞多个概念。\n材料：【粘贴】"},
+  {t:"学习计划制定",c:"学习",d:"按周拆目标，每周都要有可验证的输出。",k:"计划 学习 打卡 技能 规划 目标",p:"我要在【时间】内学会【技能】，目前基础是【水平】，每天能投入【X】小时。\n请制定计划：按周拆分目标，每周给出可验证的产出（不是「学习第 3 章」，而是「能独立做出什么」），并标出最容易放弃的节点和应对办法。"},
+  {t:"论文速读",c:"学习",d:"五段式拆解论文，重点看方法和局限。",k:"论文 文献 速读 科研 摘要",p:"帮我速读这篇论文。按顺序输出：\n1) 它想解决什么问题；\n2) 用了什么方法（一段话讲清）；\n3) 实验结果说明了什么；\n4) 作者自己承认的局限；\n5) 如果我要在自己的项目里用它，需要注意什么。\n论文：【粘贴摘要或全文】"},
+
+  /* ---------- 办公 ---------- */
+  {t:"职场邮件",c:"办公",d:"结论先行，三段式，不用套话。",k:"邮件 email 沟通 回复 商务",p:"帮我写一封邮件。\n收件人：【对象及关系】；目的：【要达成什么】；背景：【必要信息】。\n要求：\n1. 主题行 12 字以内且能一眼看懂；\n2. 正文三段——先给结论/请求，再给必要背景，最后给明确的下一步和时间点；\n3. 语气专业但不谄媚，不用「百忙之中」「不胜感激」这类套话。"},
+  {t:"会议纪要整理",c:"办公",d:"结论在前，待办成表，删掉寒暄跑题。",k:"会议 纪要 记录 待办 复盘",p:"把下面的会议记录整理成纪要。\n结构：会议结论（先写结论，不写过程）→ 待办事项表（任务 / 负责人 / 截止时间）→ 遗留争议点。\n删掉寒暄和跑题内容，保留所有数字和承诺。\n原文：【粘贴】"},
+  {t:"周报撰写",c:"办公",d:"用结果说话，带数字，不自我表扬。",k:"周报 日报 汇报 总结 绩效",p:"根据下面的零散记录，写一份周报。\n结构：本周产出（用结果说话，带数字）→ 遇到的问题及处理 → 下周计划（3 条以内，可衡量）→ 需要的支持。\n语气平实，不要自我表扬式形容词。\n记录：【粘贴】"},
+  {t:"PPT 大纲",c:"办公",d:"每页一个结论，整体走「问题—方案—行动」。",k:"PPT 汇报 演示 大纲 幻灯片",p:"为【主题】做一份【页数】页的 PPT 大纲。\n每页给出：标题（一句结论，不是「背景介绍」这种标签）、3 个要点、建议的图表类型。\n整体逻辑要是「问题—洞察—方案—证据—行动」，不要平铺罗列。"},
+  {t:"Excel 公式",c:"办公",d:"给公式并逐段解释，附透视表替代方案。",k:"Excel 公式 函数 表格 透视表",p:"我要在 Excel 里实现【需求】，数据在【区域/列】。\n请给出公式，并逐段解释每个函数的作用；再给一个 Power Query 或数据透视表的替代方案（如果更合适）。"},
+  {t:"行程安排",c:"办公",d:"每天不超三个点位，含雨天备选。",k:"行程 安排 出差 计划 日程",p:"帮我安排【城市】【天数】天的行程，同行人是【人员构成】，偏好【节奏/预算/兴趣】。\n要求：每天不超过 3 个主要点位，标注交通方式和耗时；给出一个雨天备选方案；标出哪一顿值得认真吃、哪一顿可以随便解决。"},
+
+  /* ---------- 分析 ---------- */
+  {t:"SWOT 分析",c:"分析",d:"四象限每条都要可验证，不说空话。",k:"SWOT 战略 优势 劣势 机会 威胁",p:"对【对象/项目】做 SWOT 分析。每个象限给 3 条，每条必须是具体可验证的判断，不要写「机会与挑战并存」这类空话。\n最后用一段话说明：基于这个分析，最该优先做的一件事是什么，为什么。"},
+  {t:"竞品对比",c:"分析",d:"五个维度拉开差距，并指出市场空档。",k:"竞品 对比 对手 市场 产品",p:"对比【产品 A】和【产品 B】。从五个维度展开：目标用户、核心功能差异、定价策略、增长方式、明显短板。每个维度给一句结论 + 一句依据。\n最后给一个表格总结，并指出如果我要进入这个市场，空档在哪。"},
+  {t:"数据解读",c:"分析",d:"只下数据范围内的结论，并给追问方向。",k:"数据 分析 图表 指标 洞察",p:"下面是【数据/图表描述】。请做三件事：\n1) 用一句话说出最重要的发现；\n2) 指出数据里反常或需要警惕的地方；\n3) 给出 3 个可以继续追问的问题。\n不要下超出数据范围的结论。\n数据：【粘贴】"},
+  {t:"决策加权对比",c:"分析",d:"五维度加权打分，附反向条件。",k:"决策 选择 对比 方案 权衡",p:"我在【选项 A】和【选项 B】之间犹豫。我的约束是【时间/预算/风险承受度】，最看重的是【核心诉求】。\n请用加权打分的方式帮我对比：先列出 5 个评估维度并说明权重理由，再逐项打分，最后给结论和一个「什么情况下应该选另一个」的反向条件。"},
+  {t:"风险清单",c:"分析",d:"按概率×影响排序，给出早期信号。",k:"风险 预案 项目 排查 隐患",p:"我要做【计划/项目】。请列出最可能出问题的 8 个风险点，按「发生概率 × 影响程度」排序，每条给出：早期信号是什么、可以提前做什么、真的发生了怎么补救。"},
+  {t:"用户画像",c:"分析",d:"三个真实画像，具体到场景和顾虑。",k:"用户 画像 人群 需求 洞察",p:"基于下面的信息，构建 2-3 个典型用户画像。每个画像包含：一句话身份标签、真实的使用场景（具体到时间和地点）、核心痛点、决策时的顾虑、会被什么打动。不要写年龄性别这种没信息量的标签。\n信息：【粘贴】"},
+
+  /* ---------- 图像 ---------- */
+  {t:"写实摄影提示词",c:"图像",d:"控制景别、光线、质感，避免 AI 塑料感。",k:"摄影 写实 照片 人像 生成",p:"一张【主体】的照片，【景别：特写/中景/全景】，【光线：清晨侧逆光/阴天柔光】。背景是【环境】，有轻微景深虚化。\n真实摄影质感，皮肤/材质纹理清晰，不要过度磨皮和 HDR 感。构图遵循三分法，主体略偏左。"},
+  {t:"插画生成",c:"图像",d:"限定风格、配色、留白，元素不超过 5 个。",k:"插画 手绘 矢量 水彩 配图",p:"【主题】的插画，风格是【扁平矢量 / 手绘水彩 / 复古版画】，配色【主色 + 辅助色】，画面留白充足。\n构图简洁，元素不超过 5 个，线条干净。适合用作【封面/海报/文章配图】。"},
+  {t:"海报设计",c:"图像",d:"主副标题层级清楚，留出安全文字区。",k:"海报 宣传 设计 banner 活动",p:"一张【活动/产品】海报，主标题是「【文字】」，副标题「【文字】」。\n视觉中心是【主体】，背景用【颜色/渐变】，文字排版有层级（主标题最大，信息层级清晰）。\n整体风格【极简/杂志感/国潮】，留出安全的文字区域。"},
+  {t:"电商产品图",c:"图像",d:"白底俯拍加轮廓光，主体占比 60%。",k:"产品图 电商 主图 白底 拍摄",p:"【产品】的电商主图，白色/浅灰背景，45 度俯拍，柔和的顶部打光加一层轮廓光，产品质感（材质、反光）真实。\n画面干净，主体居中占画面 60%，不出现多余道具和文字。"},
+  {t:"图标成套生成",c:"图像",d:"统一线宽和风格，16px 仍清晰。",k:"图标 icon 线性 设计 整套",p:"一套【主题】图标，共 6 个，线性风格，统一线宽 2px，圆角端点，单色【颜色】。\n每个图标表达【含义列表】，造型简洁可辨识，16px 缩小后仍清晰。"},
+  {t:"分镜脚本",c:"图像",d:"六个镜头，远到近有节奏变化。",k:"分镜 镜头 视频 脚本 运镜",p:"为【场景描述】生成分镜提示词，共 6 个镜头。每个镜头写明：景别、机位角度、画面内容、光线氛围、情绪。\n镜头之间要有节奏变化（远—近—特写—空镜）。整体风格【电影感/动画/纪实】。"},
+
+  /* ---------- 翻译 ---------- */
+  {t:"中译英双版本",c:"翻译",d:"给直译和意译两版，说明取舍。",k:"翻译 中译英 英文 地道 表达",p:"把下面这段中文翻译成英文。\n要求：符合英语母语者的表达习惯，不要中式英语；专业术语保留原意并统一；长句适当拆分。\n输出两版：直译版（保留原文结构）和意译版（更地道），并说明两版在哪些地方有取舍。\n原文：【粘贴】"},
+  {t:"术语统一",c:"翻译",d:"先出术语表，再动笔翻译。",k:"术语 专业 一致 文档 翻译",p:"我要翻译一份【领域】文档，术语必须前后一致。\n请先从下面这段内容里提取所有专业术语，给出中英对照表（含你选择的译法及理由），确认没有歧义后，再开始逐段翻译。\n内容：【粘贴】"},
+  {t:"书面语转口语",c:"翻译",d:"适合口播、讲解、客服回复。",k:"口语 改写 口播 讲解 自然",p:"把下面这段书面语改写成口语，用于【场景：视频口播/当面讲解/客服回复】。\n要求：句子短，去掉书面连接词，保留全部信息，读出来不拗口。输出后标注哪些地方做了口语化处理。\n原文：【粘贴】"},
+  {t:"本地化改写",c:"翻译",d:"先查文化禁忌，再改文案。",k:"本地化 出海 文化 禁忌 市场",p:"这段文案要投放【国家/地区】市场。\n请先指出其中可能不合适的文化隐喻、俚语、度量单位、颜色或数字禁忌，再给出本地化改写版本，并说明改动理由。\n原文：【粘贴】"},
+  {t:"长文精译",c:"翻译",d:"追求读完能直接用，不是逐字对应。",k:"长文 精译 英文 流畅 阅读",p:"翻译下面的英文，目标是「读完能直接用」，不是逐字对应。\n先给一版流畅的中文译文，再单独列出 3-5 个翻译时拿不准或有多重理解的句子，说明你的取舍。\n原文：【粘贴】"},
+
+  /* ---------- 生活 ---------- */
+  {t:"城市旅行攻略",c:"生活",d:"给价格区间和时间段，避开网红坑。",k:"旅行 攻略 旅游 城市 出行 玩",p:"帮我做一份【城市】的旅行攻略。\n要求：按「适合什么时候去—必去的 3 个地方及原因—避开哪些网红坑—本地人吃什么—交通怎么买票」的顺序写，给出具体价格区间和时间段。\n不要写「风景优美」「值得一去」这种空话。"},
+  {t:"健身计划",c:"生活",d:"四周计划，含组数、次数和加重量判断。",k:"健身 训练 增肌 减脂 运动 计划",p:"我是【性别/年龄/体重】，目标是【增肌/减脂/体态改善】，每周能练【X】次，每次【Y】分钟，器械条件【家里/健身房】。\n请给出 4 周计划：每次训练的动作、组数、次数、休息时间，以及如何判断该加重量了。注明动作要点和常见错误。"},
+  {t:"冰箱清理食谱",c:"生活",d:"用现有食材做菜，30 分钟内完成。",k:"食谱 做饭 菜谱 食材 下厨",p:"用冰箱里现有的【食材列表】做【2】道菜。\n要求：30 分钟内完成，调味料只用家常的；给出步骤的火候和时间；说明哪一步是关键、做错了会怎样。\n不要出现买不到的食材。"},
+  {t:"亲子周末活动",c:"生活",d:"三个方案，按动手/知识/互动评估。",k:"亲子 孩子 周末 活动 家庭 陪伴",p:"孩子【年龄】岁，周末有【半天】时间，预算【X】。\n推荐 3 个活动，按「动手性 / 知识性 / 亲子互动」三个维度说明各自的价值，并给出需要准备的材料和大概耗时。优先考虑不需要长途出行的方案。"},
+  {t:"收纳整理方案",c:"生活",d:"分类原则、容器尺寸、维持习惯三件套。",k:"收纳 整理 衣柜 抽屉 断舍离",p:"我要整理【房间/抽屉/衣柜】，现状是【描述】，痛点是【描述】。\n请给出方案：先分类原则，再给具体的分区和容器建议（说明尺寸和使用场景），最后给一个「维持不复乱」的日常习惯。"},
+  {t:"购物决策指南",c:"生活",d:"先分清必看参数和营销噱头。",k:"购物 选购 参数 预算 对比 买东西",p:"我想买【商品】，预算【X】，主要用途是【场景】。\n请列出选购时必须优先看的 3 个参数（并解释为什么），再看哪些参数是营销噱头；给出在这个预算内的取舍建议。如果信息不足，告诉我需要补充什么。"}
+];
+
+/* =========================================================
+   状态与渲染
+   ========================================================= */
+const state = { q:"", cat:"全部" };
+const gridEl   = document.getElementById("grid");
+const chipsEl  = document.getElementById("chips");
+const countEl  = document.getElementById("count");
+const emptyEl  = document.getElementById("empty");
+const searchEl = document.getElementById("search");
+const toastEl  = document.getElementById("toast");
+
+const esc = s => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function highlight(text, q){
+  const safe = esc(text);
+  if(!q) return safe;
+  const re = new RegExp("(" + escRe(esc(q)) + ")", "gi");
+  return safe.replace(re, "<mark>$1</mark>");
+}
+
+function match(item, q){
+  if(!q) return true;
+  const hay = (item.t + " " + item.d + " " + item.k + " " + item.c + " " + item.p).toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+}
+
+function renderChips(){
+  chipsEl.innerHTML = CATEGORIES.map(c => {
+    const n = c === "全部" ? PROMPTS.length : PROMPTS.filter(p => p.c === c).length;
+    return `<button class="chip${state.cat===c?" active":""}" data-cat="${c}">${c}<span>${n}</span></button>`;
+  }).join("");
+}
+
+function render(){
+  const q = state.q.trim();
+  const list = PROMPTS.filter(p => (state.cat === "全部" || p.c === state.cat) && match(p, q));
+
+  countEl.textContent = q ? `找到 ${list.length} 条相关提示词` : `共 ${list.length} 条提示词`;
+  emptyEl.classList.toggle("hidden", list.length > 0);
+  gridEl.classList.toggle("hidden", list.length === 0);
+
+  gridEl.innerHTML = list.map((p, i) => `
+    <article class="card" data-i="${PROMPTS.indexOf(p)}">
+      <div class="card-top">
+        <span class="tag">${esc(p.c)}</span>
+        <button class="copy" data-copy="${PROMPTS.indexOf(p)}">复制</button>
+      </div>
+      <h3>${highlight(p.t, q)}</h3>
+      <div class="desc">${highlight(p.d, q)}</div>
+      <div class="prompt">${highlight(p.p, q)}</div>
+      <button class="more">展开全文</button>
+    </article>`).join("");
+}
+
+/* 事件委托 */
+gridEl.addEventListener("click", e => {
+  const copyBtn = e.target.closest(".copy");
+  if(copyBtn){
+    const item = PROMPTS[+copyBtn.dataset.copy];
+    copyText(item.p).then(ok => {
+      if(ok){
+        copyBtn.textContent = "已复制";
+        copyBtn.classList.add("done");
+        showToast("已复制到剪贴板");
+        setTimeout(() => { copyBtn.textContent = "复制"; copyBtn.classList.remove("done"); }, 1600);
+      }else{
+        showToast("复制失败，请手动选中");
+      }
+    });
+    return;
+  }
+  const moreBtn = e.target.closest(".more");
+  if(moreBtn){
+    const card = moreBtn.closest(".card");
+    card.classList.toggle("open");
+    moreBtn.textContent = card.classList.contains("open") ? "收起" : "展开全文";
+  }
+});
+
+chipsEl.addEventListener("click", e => {
+  const btn = e.target.closest(".chip");
+  if(!btn) return;
+  state.cat = btn.dataset.cat;
+  renderChips(); render();
+});
+
+let t;
+searchEl.addEventListener("input", e => {
+  clearTimeout(t);
+  const v = e.target.value;
+  t = setTimeout(() => { state.q = v; render(); }, 120);
+});
+
+document.addEventListener("keydown", e => {
+  if(e.key === "/" && document.activeElement !== searchEl){
+    e.preventDefault(); searchEl.focus();
+  }
+  if(e.key === "Escape" && document.activeElement === searchEl){
+    searchEl.value = ""; state.q = ""; render(); searchEl.blur();
+  }
+});
+
+function copyText(text){
+  if(navigator.clipboard && window.isSecureContext){
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text){
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.cssText = "position:fixed;top:-9999px;opacity:0";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try{ ok = document.execCommand("copy"); }catch(e){ ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+let toastTimer;
+function showToast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1800);
+}
+
+/* 深浅色 */
+const themeBtn = document.getElementById("themeBtn");
+const saved = localStorage.getItem("ph-theme");
+if(saved) document.documentElement.dataset.theme = saved;
+themeBtn.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem("ph-theme", next);
+});
+
+/* 初始化 */
+renderChips();
+render();
+</script>
+</body>
+</html>
